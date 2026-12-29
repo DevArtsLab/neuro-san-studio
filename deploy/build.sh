@@ -29,7 +29,7 @@ export SERVICE_VERSION=${SERVICE_VERSION:-0.0.1}
 
 function check_directory() {
     working_dir=$(pwd)
-    if [ "neuro-san-studio" == "$(basename "${working_dir}")" ]
+    if [[ "neuro-san-studio" == "$(basename "${working_dir}")" ]]
     then
         # We are in the neuro-san-studio repo.
         # Change directories so that the rest of the script will work OK.
@@ -45,12 +45,12 @@ function build_main() {
 
     # Parse for a specific arg when debugging
     CACHE_OR_NO_CACHE="--rm"
-    if [ "$1" == "--no-cache" ]
+    if [[ "$1" == "--no-cache" ]]
     then
         CACHE_OR_NO_CACHE="--no-cache --progress=plain"
     fi
 
-    if [ -z "${TARGET_PLATFORM}" ]
+    if [[ -z "${TARGET_PLATFORM}" ]]
     then
         TARGET_PLATFORM="linux/amd64"
     fi

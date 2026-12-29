@@ -81,7 +81,7 @@ function parse_args() {
                 ;;
             --*) die "unknown option: ${arg}" ;;
             *)
-                if [ -z "${VENV_DIR}" ]; then
+                if [[ -z "${VENV_DIR}" ]]; then
                     VENV_DIR="${arg}"
                 else
                     die "unexpected extra argument: ${arg}"
@@ -97,14 +97,14 @@ function ensure_uv() {
         log "uv found: $(uv --version)"
         return
     fi
-    if [ "${AUTO_INSTALL_UV:-0}" = "1" ]; then
+    if [[ "${AUTO_INSTALL_UV:-0}" = "1" ]]; then
         log "uv not found; installing (AUTO_INSTALL_UV=1)..."
-        curl -LsSf https://astral.sh/uv/install.sh | sh
+        curl --proto '=https' --tlsv1.2 -LsSf https://astral.sh/uv/install.sh | sh
         export PATH="${HOME}/.local/bin:${PATH}"
         command -v uv >/dev/null 2>&1 || die "uv install did not put uv on PATH"
     else
         die "uv is required but not installed. Install it with:
-       curl -LsSf https://astral.sh/uv/install.sh | sh
+       curl --proto '=https' --tlsv1.2 -LsSf https://astral.sh/uv/install.sh | sh
    (or set AUTO_INSTALL_UV=1 to let this script do it), then re-run."
     fi
 }
@@ -118,7 +118,7 @@ function ensure_build_toolchain() {
         log "cargo found: $(cargo --version)"
         return
     fi
-    if [ "${AUTO_INSTALL_RUST:-0}" = "1" ]; then
+    if [[ "${AUTO_INSTALL_RUST:-0}" = "1" ]]; then
         log "cargo not found; installing rustup toolchain (AUTO_INSTALL_RUST=1)..."
         curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
         # shellcheck disable=SC1091
@@ -136,8 +136,8 @@ function ensure_build_toolchain() {
 function main() {
     parse_args "$@"
 
-    [ -f "${REPO_ROOT}/requirements.txt" ] || die "no requirements.txt at repo root ${REPO_ROOT}"
-    if [ "${LOCAL_NEURO_SAN}" = 1 ] && [ ! -f "${NEURO_SAN_DIR}/requirements.txt" ]; then
+    [[ -f "${REPO_ROOT}/requirements.txt" ]] || die "no requirements.txt at repo root ${REPO_ROOT}"
+    if [[ "${LOCAL_NEURO_SAN}" = 1 ]] && [[ ! -f "${NEURO_SAN_DIR}/requirements.txt" ]]; then
         die "--local-neuro-san given but no neuro-san source at '${NEURO_SAN_DIR}'. Set NEURO_SAN_DIR."
     fi
 
@@ -147,11 +147,11 @@ function main() {
     log "repo root              : ${REPO_ROOT}"
     log "venv dir               : ${VENV_DIR}"
     log "python                 : ${PY314T_PYTHON_VERSION} (free-threaded)"
-    log "neuro-san source       : $([ "${LOCAL_NEURO_SAN}" = 1 ] && echo "${NEURO_SAN_DIR} (local)" || echo "PyPI pin from requirements.txt")"
-    log "install build/dev reqs : $([ "${WITH_DEV}" = 1 ] && echo yes || echo no)"
+    log "neuro-san source       : $([[ "${LOCAL_NEURO_SAN}" = 1 ]] && echo "${NEURO_SAN_DIR} (local)" || echo "PyPI pin from requirements.txt")"
+    log "install build/dev reqs : $([[ "${WITH_DEV}" = 1 ]] && echo yes || echo no)"
 
-    if [ -e "${VENV_DIR}" ]; then
-        if [ "${FORCE}" = 1 ]; then
+    if [[ -e "${VENV_DIR}" ]]; then
+        if [[ "${FORCE}" = 1 ]]; then
             case "${VENV_DIR}" in
                 ""|"/"|"."|".."|"${REPO_ROOT}") die "refusing to remove unsafe VENV_DIR='${VENV_DIR}'" ;;
             esac
@@ -191,7 +191,7 @@ function main() {
     local -a install_args=()
     local req_file="${REPO_ROOT}/requirements.txt"
     local req_tmp=""
-    if [ "${LOCAL_NEURO_SAN}" = 1 ]; then
+    if [[ "${LOCAL_NEURO_SAN}" = 1 ]]; then
         req_tmp="$(mktemp)"
         # shellcheck disable=SC2064
         trap "rm -f '${req_tmp}'" EXIT
@@ -201,8 +201,8 @@ function main() {
         install_args+=("${NEURO_SAN_DIR}")
     fi
     install_args+=(-r "${req_file}")
-    if [ "${WITH_DEV}" = 1 ]; then
-        if [ -f "${REPO_ROOT}/requirements-build.txt" ]; then
+    if [[ "${WITH_DEV}" = 1 ]]; then
+        if [[ -f "${REPO_ROOT}/requirements-build.txt" ]]; then
             install_args+=(-r "${REPO_ROOT}/requirements-build.txt")
         else
             warn "requirements-build.txt not found; skipping --dev extras"

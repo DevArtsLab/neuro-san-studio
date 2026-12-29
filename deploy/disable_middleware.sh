@@ -44,8 +44,8 @@ function disable_langchain_middleware() {
     local langchain_middleware
     langchain_middleware="$(python -c 'import pathlib, langchain; print(pathlib.Path(langchain.__file__).parent / "agents" / "middleware")')"
 
-    test -f "${langchain_middleware}/shell_tool.py"
-    test -f "${langchain_middleware}/file_search.py"
+    [[ -f "${langchain_middleware}/shell_tool.py" ]]
+    [[ -f "${langchain_middleware}/file_search.py" ]]
 
     mv "${stub_dir}/disabled_shell_tool.py" "${langchain_middleware}/shell_tool.py"
     mv "${stub_dir}/disabled_file_search.py" "${langchain_middleware}/file_search.py"
@@ -60,7 +60,7 @@ function disable_anthropic_middleware() {
     local anthropic_middleware
     anthropic_middleware="$(python -c 'import pathlib, langchain_anthropic; print(pathlib.Path(langchain_anthropic.__file__).parent / "middleware")')"
 
-    test -f "${anthropic_middleware}/anthropic_tools.py"
+    [[ -f "${anthropic_middleware}/anthropic_tools.py" ]]
 
     printf '\n' >> "${anthropic_middleware}/anthropic_tools.py"
     cat "${stub_dir}/disabled_anthropic_filesystem_tools.py" >> "${anthropic_middleware}/anthropic_tools.py"
@@ -69,7 +69,7 @@ function disable_anthropic_middleware() {
 }
 
 function disable_middleware_main() {
-    if [ "$#" -ne 1 ] || [ ! -d "$1" ]
+    if [[ "$#" -ne 1 ]] || [[ ! -d "$1" ]]
     then
         echo "Usage: disable_middleware.sh <STUB_DIR>" >&2
         exit 1

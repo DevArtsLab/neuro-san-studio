@@ -32,7 +32,7 @@ for i in {1..30}; do
     PORT_8080_READY=true
   fi
 
-  if [ "$PORT_8080_READY" = true ]; then
+  if [[ "$PORT_8080_READY" = true ]]; then
     echo "Port is ready after awaiting $i seconds"
     break
   fi

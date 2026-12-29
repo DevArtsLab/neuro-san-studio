@@ -66,7 +66,7 @@ docker pull openfga/openfga
 
 # Remove any existing containers that might be left over from previous runs of this script
 CONTAINERS=$(docker ps -a --filter volume=${VOLUME} | grep -v CONTAINER | awk '{print $1}')
-if [ -n "${CONTAINERS}" ]
+if [[ -n "${CONTAINERS}" ]]
 then
     echo "${CONTAINERS}" | xargs docker rm -f
 fi

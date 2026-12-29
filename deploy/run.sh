@@ -44,7 +44,7 @@ fi
 
 function check_directory() {
     working_dir=$(pwd)
-    if [ "neuro-san-studio" == "$(basename "${working_dir}")" ]
+    if [[ "neuro-san-studio" == "$(basename "${working_dir}")" ]]
     then
         # We are in the neuro-san repo.
         # Change directories so that the rest of the script will work OK.
@@ -112,7 +112,7 @@ function run() {
         -p $SERVICE_HTTP_PORT:$SERVICE_HTTP_PORT \
             neuro-san/${SERVICE_TAG}:$CONTAINER_VERSION"
 
-    if [ "${OS}" == "Darwin" ];then
+    if [[ "${OS}" == "Darwin" ]];then
         # Host networking does not work for non-Linux operating systems
         # Remove it from the docker command
         docker_cmd=${docker_cmd/--network=$network/}

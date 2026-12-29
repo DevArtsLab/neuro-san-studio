@@ -39,7 +39,9 @@ git clone --branch "${FGA_TAG}" https://github.com/openfga/cli "${OPEN_FGA_CLI}"
 
 # Get the version of go that corresponds to this build.
 # It might not be what we are using for development within the team
-wget --progress=dot:giga "https://go.dev/dl/go${FGA_GO_VERSION}.linux-amd64.tar.gz"
+curl --proto '=https' --tlsv1.2 -fSL --progress-bar \
+    --output "go${FGA_GO_VERSION}.linux-amd64.tar.gz" \
+    "https://go.dev/dl/go${FGA_GO_VERSION}.linux-amd64.tar.gz"
 
 # Remove anything we might have had before
 rm -rf "${GO_DEST}/go"

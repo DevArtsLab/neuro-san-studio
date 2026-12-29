@@ -55,7 +55,7 @@ DOCKERFILE="deploy/Dockerfile.py314t"
 
 function check_directory() {
     working_dir=$(pwd)
-    if [ "neuro-san-studio" == "$(basename "${working_dir}")" ]
+    if [[ "neuro-san-studio" == "$(basename "${working_dir}")" ]]
     then
         # We are in the neuro-san-studio repo.
         # Change directories so that the rest of the script will work OK.
@@ -71,18 +71,18 @@ function build_main() {
 
     # Parse for a specific arg when debugging
     CACHE_OR_NO_CACHE="--rm"
-    if [ "$1" == "--no-cache" ]
+    if [[ "$1" == "--no-cache" ]]
     then
         CACHE_OR_NO_CACHE="--no-cache --progress=plain"
     fi
 
-    if [ -z "${TARGET_PLATFORM}" ]
+    if [[ -z "${TARGET_PLATFORM}" ]]
     then
         TARGET_PLATFORM="linux/amd64"
     fi
     echo "Target Platform for Docker image generation: ${TARGET_PLATFORM}"
 
-    if [ ! -f "${DOCKERFILE}" ]
+    if [[ ! -f "${DOCKERFILE}" ]]
     then
         echo "ERROR: ${DOCKERFILE} not found. Run this from the top-level of the neuro-san-studio repo." >&2
         exit 1
