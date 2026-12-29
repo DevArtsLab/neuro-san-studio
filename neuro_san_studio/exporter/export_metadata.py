@@ -33,7 +33,7 @@ class ExportMetadataStamper:
 
     # Matches the first top-level ``metadata`` key and its opening brace, tolerating
     # quoted/unquoted keys and ``:`` / ``=`` / bare-object HOCON separators.
-    _METADATA_RE = re.compile(r"""(["']?)metadata\1\s*[:=]?\s*\{""")
+    _METADATA_RE = re.compile(r"""(?:metadata|"metadata"|'metadata')\s*[:=]?\s*\{""")
 
     # HOCON comment lines describing the stamped keys, injected just above them on first stamp.
     # One entry per line; rendered with a leading '#' and the block's indentation.

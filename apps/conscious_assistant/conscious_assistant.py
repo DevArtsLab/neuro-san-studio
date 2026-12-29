@@ -15,6 +15,7 @@
 # END COPYRIGHT
 
 import os
+from tempfile import TemporaryDirectory
 
 from neuro_san.client.agent_session_factory import AgentSessionFactory
 from neuro_san.client.streaming_input_processor import StreamingInputProcessor
@@ -68,17 +69,18 @@ def conscious_thinker(conscious_session, conscious_thread, thoughts):
             - conscious_thread (dict): The updated thread state after processing.
     """
     # Use the processor (like in agent_cli.py)
-    input_processor = StreamingInputProcessor(
-        "DEFAULT",
-        "/tmp/agent_thinking.txt",  # Or wherever you want
-        conscious_session,
-        None,  # Not using a thinking_dir for simplicity
-    )
-    # Update the conversation state with this turn's input
-    conscious_thread["user_input"] = thoughts
-    conscious_thread = input_processor.process_once(conscious_thread)
-    # Get the agent response for this turn
-    last_chat_response = conscious_thread.get("last_chat_response")
+    with TemporaryDirectory(prefix="agent_thinking_") as thinking_directory:
+        input_processor = StreamingInputProcessor(
+            "DEFAULT",
+            os.path.join(thinking_directory, "agent_thinking.txt"),
+            conscious_session,
+            None,  # Not using a thinking_dir for simplicity
+        )
+        # Update the conversation state with this turn's input
+        conscious_thread["user_input"] = thoughts
+        conscious_thread = input_processor.process_once(conscious_thread)
+        # Get the agent response for this turn
+        last_chat_response = conscious_thread.get("last_chat_response")
     return last_chat_response, conscious_thread
 
 

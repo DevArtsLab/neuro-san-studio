@@ -751,6 +751,14 @@ class TestNetworkConsultantOrchestrator(TestCase):
 
         run_serialized.assert_called_once_with(serialized_run)
 
+    def test_run_payload_file_rejects_paths_outside_the_temp_root(self) -> None:
+        """Reject caller-controlled payload paths outside the process-boundary location."""
+        with patch.object(NetworkConsultantOrchestrator, "run_serialized") as run_serialized:
+            with self.assertRaisesRegex(ValueError, "must stay within"):
+                NetworkConsultantOrchestrator.run_payload_file("/etc/passwd")
+
+        run_serialized.assert_not_called()
+
     def test_configure_logging_does_not_configure_the_root_logger(self) -> None:
         """Keep host and unrelated logger configuration unchanged when Consultant starts."""
         root_logger = logging.getLogger()

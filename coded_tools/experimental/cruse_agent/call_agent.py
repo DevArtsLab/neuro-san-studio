@@ -16,6 +16,7 @@
 
 import logging
 import os
+from tempfile import TemporaryDirectory
 from typing import Any
 from typing import Dict
 from typing import Union
@@ -145,15 +146,16 @@ class CallAgent(CodedTool):
                 - agent_state_info (dict): The updated state after processing.
         """
         # Use the processor (like in agent_cli.py)
-        input_processor = StreamingInputProcessor(
-            "DEFAULT",
-            "/tmp/agent_thinking.txt",  # Or wherever you want
-            agent_session,
-            None,  # Not using a thinking_dir for simplicity
-        )
-        # Update the conversation state with this turn's input
-        self.agent_state_info["user_input"] = user_input
-        agent_state_info = input_processor.process_once(self.agent_state_info)
-        # Get the agent response for this turn
-        last_chat_response = agent_state_info.get("last_chat_response")
+        with TemporaryDirectory(prefix="agent_thinking_") as thinking_directory:
+            input_processor = StreamingInputProcessor(
+                "DEFAULT",
+                os.path.join(thinking_directory, "agent_thinking.txt"),
+                agent_session,
+                None,  # Not using a thinking_dir for simplicity
+            )
+            # Update the conversation state with this turn's input
+            self.agent_state_info["user_input"] = user_input
+            agent_state_info = input_processor.process_once(self.agent_state_info)
+            # Get the agent response for this turn
+            last_chat_response = agent_state_info.get("last_chat_response")
         return last_chat_response, agent_state_info

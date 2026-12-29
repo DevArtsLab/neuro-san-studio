@@ -14,6 +14,9 @@
 #
 # END COPYRIGHT
 
+import ipaddress
+import re
+import socket
 from argparse import ArgumentParser
 from hashlib import md5
 from os import makedirs
@@ -36,6 +39,7 @@ from hocon_constants import LEAF_NODE_AGENT_TEMPLATE
 from hocon_constants import REGULAR_AGENT_TEMPLATE
 from hocon_constants import TOP_AGENT_TEMPLATE
 from requests import RequestException
+from requests import Response
 from requests import get
 from tldextract import extract
 
@@ -325,6 +329,55 @@ class WebAgentNetworkBuilder:
 
         return count + 1
 
+    @staticmethod
+    def validate_start_url(start_url: str) -> str:
+        """Reject local and non-public network targets before crawling."""
+        parsed = urlparse(start_url)
+        if parsed.scheme not in ("http", "https") or not parsed.hostname:
+            raise ValueError(f"Invalid starting URL: {start_url}")
+        port = parsed.port or (443 if parsed.scheme == "https" else 80)
+        try:
+            addresses = socket.getaddrinfo(parsed.hostname, port, type=socket.SOCK_STREAM)
+        except socket.gaierror as exc:
+            raise ValueError(f"Starting URL host cannot be resolved: {parsed.hostname}") from exc
+        for address in addresses:
+            ip = ipaddress.ip_address(address[4][0])
+            non_public = (
+                ip.is_loopback,
+                ip.is_private,
+                ip.is_link_local,
+                ip.is_multicast,
+                ip.is_reserved,
+                ip.is_unspecified,
+            )
+            if any(non_public):
+                raise ValueError(f"Starting URL must resolve to a public address: {parsed.hostname}")
+        return start_url
+
+    @staticmethod
+    def validate_agent_network_name(agent_network_name: str) -> str:
+        """Reject network names that can escape the registry output directory."""
+        if re.fullmatch(r"[A-Za-z][A-Za-z0-9_-]{0,79}", agent_network_name) is None:
+            raise ValueError(f"Invalid agent network name: {agent_network_name}")
+        return agent_network_name
+
+    def get_page(self, url: str, base_domain: str) -> Response:
+        """Fetch a page while keeping every redirect inside the validated public domain."""
+        self.validate_start_url(url)
+        response = get(url, timeout=10, allow_redirects=False)
+        for _ in range(5):
+            if not response.is_redirect:
+                return response
+            location = response.headers.get("Location")
+            if not location:
+                return response
+            url = urljoin(url, location)
+            if not is_valid_url(url, base_domain):
+                raise ValueError(f"Redirect leaves the starting domain: {url}")
+            self.validate_start_url(url)
+            response = get(url, timeout=10, allow_redirects=False)
+        raise ValueError(f"Too many redirects while fetching: {url}")
+
     def crawl(self, start_url, max_agents):
         """
         Crawls a website starting from the given URL and constructs a hierarchy of content-based agents.
@@ -359,7 +412,7 @@ class WebAgentNetworkBuilder:
             if url in visited:
                 continue
             try:
-                resp = get(url, timeout=10)
+                resp = self.get_page(url, base_domain)
                 # Skip non-HTML content types
                 if "text/html" not in resp.headers.get("Content-Type", ""):
                     continue
@@ -437,9 +490,9 @@ class WebAgentNetworkBuilder:
         cls.PAGE_LEN_MAX = args.page_len_max
         cls.MIN_PAGE_LEN = args.min_page_len
 
-        the_start_url = args.start_url
+        the_start_url = cls.validate_start_url(args.start_url)
         the_total_agents = args.total_agents
-        the_agent_network_name = args.agent_network_name
+        the_agent_network_name = cls.validate_agent_network_name(args.agent_network_name)
 
         builder = cls()
         builder.politeness_delay = args.politeness_delay
@@ -482,7 +535,10 @@ class WebAgentNetworkBuilder:
         # Write the agent network file
         from pathlib import Path
 
-        file_path = Path(cls.OUTPUT_PATH) / f"{the_agent_network_name}.hocon"
+        output_root = Path(cls.OUTPUT_PATH).resolve()
+        file_path = (output_root / f"{the_agent_network_name}.hocon").resolve()
+        if not file_path.is_relative_to(output_root):
+            raise ValueError(f"Agent network output escapes the registry: {file_path}")
         # Ensure the directory exists
         makedirs(file_path.parent, exist_ok=True)
         with file_path.open("w", encoding="utf-8") as file:
@@ -503,7 +559,8 @@ def is_valid_url(link, base_domain):
         bool: True if the link is a valid internal HTTP/HTTPS link for the domain, False otherwise.
     """
     parsed = urlparse(link)
-    return parsed.scheme in ("http", "https") and base_domain in parsed.netloc
+    hostname = parsed.hostname or ""
+    return parsed.scheme in ("http", "https") and (hostname == base_domain or hostname.endswith(f".{base_domain}"))
 
 
 def clean_and_extract_text(html):

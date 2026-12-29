@@ -60,8 +60,10 @@ class GetArxivPaper(CodedTool):
             logger.error("Missing required input: 'entry_id'.")
             raise ValueError("❌ Missing required input: 'entry_id'.")
 
-        # Ensure the ID always start with "http://arxiv.org/abs/"
-        if not entry_id.startswith("http://arxiv.org/abs/"):
-            entry_id = "http://arxiv.org/abs/" + entry_id
+        # Ensure the ID always start with "https://arxiv.org/abs/"
+        if entry_id.startswith("http://arxiv.org/abs/"):
+            entry_id = "https://arxiv.org/abs/" + entry_id.removeprefix("http://arxiv.org/abs/")
+        elif not entry_id.startswith("https://arxiv.org/abs/"):
+            entry_id = "https://arxiv.org/abs/" + entry_id
 
         return sly_data.get("arxiv_contents", {}).get(entry_id)

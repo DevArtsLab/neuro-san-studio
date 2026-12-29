@@ -15,6 +15,7 @@
 # END COPYRIGHT
 
 from unittest.mock import Mock
+from unittest.mock import patch
 from urllib.parse import urlparse
 
 from build_wwaw import WebAgentNetworkBuilder
@@ -84,3 +85,29 @@ def test_process_page_single_pass():
         urlparse(link).netloc == "example.com" or urlparse(link).netloc.endswith(".example.com")
         for link, _ in to_visit
     )
+
+
+def test_validate_start_url_rejects_local_targets():
+    for url in ("http://127.0.0.1", "not-a-url"):
+        try:
+            WebAgentNetworkBuilder.validate_start_url(url)
+            raise AssertionError(f"unexpectedly accepted {url}")
+        except ValueError:
+            pass
+
+
+def test_validate_start_url_accepts_public_address():
+    address = (None, None, None, None, ("93.184.216.34", 443))
+    with patch("socket.getaddrinfo", return_value=[address]):
+        assert WebAgentNetworkBuilder.validate_start_url("https://example.com") == "https://example.com"
+
+
+def test_validate_agent_network_name_rejects_path_traversal():
+    for name in ("../x", "x/y", ""):
+        try:
+            WebAgentNetworkBuilder.validate_agent_network_name(name)
+            raise AssertionError(f"unexpectedly accepted {name}")
+        except ValueError:
+            pass
+
+    assert WebAgentNetworkBuilder.validate_agent_network_name("valid_name-1") == "valid_name-1"

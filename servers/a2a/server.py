@@ -63,7 +63,7 @@ def main(host: str, port: int):
     agent_card = AgentCard(
         name="CrewAI Research Report Agent",
         description="Agent that does research and returns report on a given topic",
-        url=f"http://{host}:{port}/",
+        url=f"http://{host}:{port}/",  # NOSONAR local A2A server endpoint
         version='1.0.0',
         defaultInputModes=['text'],
         defaultOutputModes=['text'],

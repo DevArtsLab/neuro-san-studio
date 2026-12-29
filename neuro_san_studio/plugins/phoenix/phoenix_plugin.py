@@ -356,7 +356,7 @@ class PhoenixPlugin(BasePlugin):
 
         # If something is already listening on PHOENIX_PORT, assume Phoenix is running and skip autostart
         if self._is_port_open(phoenix_host, phoenix_port):
-            phoenix_url = f"http://{phoenix_host}:{phoenix_port}"
+            phoenix_url = f"http://{phoenix_host}:{phoenix_port}"  # NOSONAR local Phoenix listener
             self._logger.info("Phoenix detected at %s — skipping autostart.", phoenix_url)
         else:
             # Disable gRPC on Windows (port binding issues)
@@ -384,7 +384,7 @@ class PhoenixPlugin(BasePlugin):
                 self._logger.warning("Failed to start Phoenix automatically: %s", exc)
 
         # Update OTLP endpoint env to point to this phoenix instance if not explicitly overridden
-        default_otlp = f"http://{phoenix_host}:{phoenix_port}/v1/traces"
+        default_otlp = f"http://{phoenix_host}:{phoenix_port}/v1/traces"  # NOSONAR local Phoenix listener
         if os.getenv("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT") in (None, "", "http://localhost:6006/v1/traces"):
             os.environ["OTEL_EXPORTER_OTLP_TRACES_ENDPOINT"] = default_otlp
             self._logger.info("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT updated to: %s", default_otlp)

@@ -17,6 +17,7 @@
 import json
 import os
 import re
+from tempfile import TemporaryDirectory
 
 from leaf_common.serialization.util.text_file_reader import TextFileReader
 from neuro_san.client.agent_session_factory import AgentSessionFactory
@@ -82,17 +83,18 @@ def log_analyzer_agent(analysis_session, analysis_thread, log_entry):
             - analysis_thread (dict): The updated thread state after processing.
     """
     # Use the processor (like in agent_cli.py)
-    input_processor = StreamingInputProcessor(
-        "DEFAULT",
-        "/tmp/agent_thinking.txt",  # Or wherever you want
-        analysis_session,
-        None,  # Not using a thinking_dir for simplicity
-    )
-    # Update the conversation state with this turn's input
-    analysis_thread["user_input"] = log_entry
-    analysis_thread = input_processor.process_once(analysis_thread)
-    # Get the agent response for this turn
-    last_chat_response = analysis_thread.get("last_chat_response")
+    with TemporaryDirectory(prefix="agent_thinking_") as thinking_directory:
+        input_processor = StreamingInputProcessor(
+            "DEFAULT",
+            os.path.join(thinking_directory, "agent_thinking.txt"),
+            analysis_session,
+            None,  # Not using a thinking_dir for simplicity
+        )
+        # Update the conversation state with this turn's input
+        analysis_thread["user_input"] = log_entry
+        analysis_thread = input_processor.process_once(analysis_thread)
+        # Get the agent response for this turn
+        last_chat_response = analysis_thread.get("last_chat_response")
     return last_chat_response, analysis_thread
 
 
@@ -118,8 +120,20 @@ def parse_log_files(directory_path, log_analyzer, analysis_session, analysis_thr
         analysis_thread: Thread object for analysis
     """
 
-    # Get all log files in the directory
-    log_files = list(os.listdir(directory_path))  # if f.endswith('.log') or f.endswith('.txt')]
+    if os.path.islink(directory_path) or not os.path.isdir(directory_path):
+        raise ValueError(f"Agent thinking log path must be a real directory: {directory_path}")
+    directory_stat = os.stat(directory_path)
+    if directory_stat.st_uid != os.getuid() or directory_stat.st_mode & 0o022:
+        raise ValueError(
+            f"Agent thinking log directory is not safely owned and writable only by this user: {directory_path}"
+        )
+
+    # Get all regular log files in the directory without following symlinks.
+    log_files = [
+        entry.name
+        for entry in os.scandir(directory_path)
+        if not entry.is_symlink() and entry.is_file(follow_symlinks=False)
+    ]
 
     for log_file in log_files:
         file_path = os.path.join(directory_path, log_file)

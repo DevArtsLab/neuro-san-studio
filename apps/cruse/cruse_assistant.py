@@ -15,6 +15,7 @@
 # END COPYRIGHT
 
 import os
+from tempfile import TemporaryDirectory
 
 from neuro_san.client.agent_session_factory import AgentSessionFactory
 from neuro_san.client.streaming_input_processor import StreamingInputProcessor
@@ -73,17 +74,18 @@ def cruse(cruse_session, cruse_state_info, user_input):
             - cruse_state_info (dict): The updated state after processing.
     """
     # Use the processor (like in agent_cli.py)
-    input_processor = StreamingInputProcessor(
-        "DEFAULT",
-        "/tmp/agent_thinking.txt",  # Or wherever you want
-        cruse_session,
-        None,  # Not using a thinking_dir for simplicity
-    )
-    # Update the conversation state with this turn's input
-    cruse_state_info["user_input"] = user_input
-    cruse_state_info = input_processor.process_once(cruse_state_info)
-    # Get the agent response for this turn
-    last_chat_response = cruse_state_info.get("last_chat_response")
+    with TemporaryDirectory(prefix="agent_thinking_") as thinking_directory:
+        input_processor = StreamingInputProcessor(
+            "DEFAULT",
+            os.path.join(thinking_directory, "agent_thinking.txt"),
+            cruse_session,
+            None,  # Not using a thinking_dir for simplicity
+        )
+        # Update the conversation state with this turn's input
+        cruse_state_info["user_input"] = user_input
+        cruse_state_info = input_processor.process_once(cruse_state_info)
+        # Get the agent response for this turn
+        last_chat_response = cruse_state_info.get("last_chat_response")
     return last_chat_response, cruse_state_info
 
 

@@ -85,7 +85,7 @@ class DesignerNetworkInspector(AgentNetworkInspector):
         if len(front_men) == 0:
             return None
 
-        front_man: str = list(front_men)[0]
+        front_man: str = next(iter(front_men))
         return front_man
 
     def get_size_in_bytes(self) -> int:

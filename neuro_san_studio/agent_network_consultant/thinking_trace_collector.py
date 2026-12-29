@@ -32,7 +32,7 @@ class ThinkingTraceCollector:
     """Consolidate useful agent reasoning for one isolated Consultant run."""
 
     DEFAULT_OUTPUT_DIRECTORY = Path("logs") / "thinking_dir" / "improvement"
-    ENTRY_HEADER: Pattern[str] = re.compile(r"^\[(?P<type>[A-Z_]+)[^\]]*\] @ .+:$", re.MULTILINE)
+    ENTRY_HEADER: Pattern[str] = re.compile(r"^\[(?P<type>[A-Z_]+)[^\]]*\] @ [^:\n]+:$", re.MULTILINE)
     COST_ACCOUNTING_KEYS = ("prompt_tokens", "completion_tokens", "total_cost", "total_tokens")
 
     def __init__(

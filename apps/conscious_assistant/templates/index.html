@@ -23,7 +23,7 @@ END COPYRIGHT
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <!-- Google Fonts for a modern look -->
     <link href="https://fonts.googleapis.com/css?family=Inter:400,600&display=swap" rel="stylesheet">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js" integrity="sha384-ZCmVL/dTQHh41JxtZe73klDRFSJ/zixGCGt5lhnLQGjSWfAnlXSg+GSnRACaK5lc" crossorigin="anonymous"></script>
     <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
@@ -60,7 +60,7 @@ END COPYRIGHT
     </footer>
 
     <script>
-        var socket = io.connect('http://' + document.domain + ':' + location.port + '/chat');
+        var socket = io.connect(location.origin + '/chat');
 
         socket.on('connect', function() {
             console.log('Websocket connected!');
@@ -99,7 +99,9 @@ END COPYRIGHT
         });
 
         window.addEventListener('beforeunload', function () {
-            navigator.sendBeacon('/shutdown');
+            var shutdownData = new URLSearchParams();
+            shutdownData.append('csrf_token', {{ csrf_token()|tojson }});
+            navigator.sendBeacon('/shutdown', shutdownData);
         });
     </script>
 </body>

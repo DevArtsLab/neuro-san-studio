@@ -109,8 +109,8 @@ class CommonInstructionStripper:
         # between them (see _prefix_copy). The other two are fixed texts.
         self.prefix_opening: list[str] = self._words(DesignerCommonInstructions.PREFIX_OPENING)
         self.prefix_rules: list[str] = self._words(DesignerCommonInstructions.PREFIX_RULES)
-        self.front_man_lines: list[str] = self._words(DesignerCommonInstructions.FRONT_MAN_LINES)
-        self.demo_sentence: list[str] = self._words(DesignerCommonInstructions.DEMO_SENTENCE)
+        self.front_man_line_words: list[str] = self._words(DesignerCommonInstructions.FRONT_MAN_LINES)
+        self.demo_sentence_words: list[str] = self._words(DesignerCommonInstructions.DEMO_SENTENCE)
         # The AAOSA instructions, the one piece a save writes after the custom instructions, kept last word first
         # with each word spelled backwards. A copy can only be at the end of the text, and the text can be long (a
         # front man that grew over many saves holds many copies), so the whole of it must not be read to find one.
@@ -233,9 +233,9 @@ class CommonInstructionStripper:
         if piece == self.PREFIX:
             return self._prefix_copy(instructions, start, end)
         if piece == self.FRONT_MAN_LINES:
-            return self._match_words(instructions, start, end, self.front_man_lines)
+            return self._match_words(instructions, start, end, self.front_man_line_words)
         # DEMO_SENTENCE is the only leading piece left; _strip_copies passes no other key.
-        return self._match_words(instructions, start, end, self.demo_sentence)
+        return self._match_words(instructions, start, end, self.demo_sentence_words)
 
     def _prefix_copy(self, instructions: str, start: int, end: int) -> tuple[int, int] | None:
         """

@@ -17,6 +17,7 @@
 import atexit
 import os
 import queue
+import secrets
 
 # pylint: disable=import-error
 import schedule
@@ -24,6 +25,7 @@ from flask import Flask
 from flask import jsonify
 from flask import render_template
 from flask_socketio import SocketIO
+from flask_wtf import CSRFProtect
 
 from apps.cruse.cruse_assistant import cruse
 from apps.cruse.cruse_assistant import get_available_systems
@@ -38,7 +40,8 @@ os.environ["AGENT_TOOL_PATH"] = os.pathsep.join(
 )
 
 app = Flask(__name__)
-app.config["SECRET_KEY"] = "secret!"
+app.config["SECRET_KEY"] = secrets.token_hex(32)
+CSRFProtect(app)
 socketio = SocketIO(app, ping_timeout=360, ping_interval=25)
 thread_started = False  # pylint: disable=invalid-name
 
@@ -146,7 +149,7 @@ def cleanup():
     socketio.stop()
 
 
-@app.route("/shutdown")
+@app.route("/shutdown", methods=["POST"])
 def shutdown():
     """Shut down process."""
     cleanup()

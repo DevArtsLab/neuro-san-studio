@@ -22,9 +22,9 @@ END COPYRIGHT
     <title>CRUSE Assistant</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link href="https://fonts.googleapis.com/css?family=Inter:400,600&display=swap" rel="stylesheet">
-    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked@15.0.12/marked.min.js" integrity="sha384-948ahk4ZmxYVYOc+rxN1H2gM1EJ2Duhp7uHtZ4WSLkV4Vtx5MUqnV+l7u9B+jFv+" crossorigin="anonymous"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js" integrity="sha384-ZCmVL/dTQHh41JxtZe73klDRFSJ/zixGCGt5lhnLQGjSWfAnlXSg+GSnRACaK5lc" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js" integrity="sha384-+VfUPEb0PdtChMwmBcBmykRMDd+v6D/oFmB3rZM/puCMDYcIvF968OimRh4KQY9a" crossorigin="anonymous"></script>
     <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
@@ -36,7 +36,7 @@ END COPYRIGHT
                 <p class="subtitle">A context reactive user experience with your agents</p>
             </div>
             <div class="header-controls">
-                <select id="system-select">
+                <select id="system-select" aria-label="Select agent">
                     <option disabled selected>Select Agent…</option>
                 </select>
                 <button id="new-chat-button" type="button">New Chat</button>
@@ -67,14 +67,14 @@ END COPYRIGHT
     <!-- Footer input area that spans both columns -->
     <footer>
         <form id="user-input-section" onsubmit="event.preventDefault(); sendUserInput();">
-            <textarea id="user-input" rows="3" placeholder="Type a message and/or interact with the form above… ('exit' to quit)"></textarea>
+            <textarea id="user-input" rows="3" aria-label="Type your message" placeholder="Type a message and/or interact with the form above… ('exit' to quit)"></textarea>
             <button type="submit" id="send-button">Send</button>
         </form>
         <small>&copy; {{year}} CRUSE Assistant &mdash; Powered by Neuro-San</small>
     </footer>
 
     <script>
-        var socket = io.connect('http://' + document.domain + ':' + location.port + '/chat', {
+        var socket = io.connect(location.origin + '/chat', {
             transports: ['websocket'],
             pingTimeout: 360000,
             pingInterval: 25000
@@ -159,7 +159,9 @@ END COPYRIGHT
         }
 
         window.addEventListener('beforeunload', function () {
-            navigator.sendBeacon('/shutdown');
+            var shutdownData = new URLSearchParams();
+            shutdownData.append('csrf_token', {{ csrf_token()|tojson }});
+            navigator.sendBeacon('/shutdown', shutdownData);
         });
 
         document.getElementById('new-chat-button').addEventListener('click', function () {

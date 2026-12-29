@@ -23,6 +23,7 @@ from collections.abc import Callable
 from collections.abc import Mapping
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from tempfile import gettempdir
 
 from neuro_san_studio.agent_network_consultant.consultant_job_files import ConsultantJobFiles
 from neuro_san_studio.agent_network_consultant.consultant_option_validator import ConsultantOptionValidator
@@ -134,7 +135,11 @@ class NetworkConsultantOrchestrator:
         :raises OSError: If the payload cannot be read.
         :raises ValueError: If the payload content is malformed.
         """
-        serialized_run = Path(payload_path).read_text(encoding="utf-8")
+        temporary_root = Path(gettempdir()).resolve()
+        resolved_payload_path = Path(payload_path).expanduser().resolve()
+        if not resolved_payload_path.is_relative_to(temporary_root):
+            raise ValueError(f"Consultant payload path must stay within {temporary_root}: {resolved_payload_path}")
+        serialized_run = resolved_payload_path.read_text(encoding="utf-8")
         NetworkConsultantOrchestrator.run_serialized(serialized_run)
 
     @staticmethod

@@ -18,6 +18,7 @@ import atexit
 import os
 import queue
 import re
+import secrets
 import time
 from datetime import datetime
 
@@ -26,6 +27,7 @@ import schedule
 from flask import Flask
 from flask import render_template
 from flask_socketio import SocketIO
+from flask_wtf import CSRFProtect
 
 from apps.conscious_assistant.conscious_assistant import conscious_thinker
 from apps.conscious_assistant.conscious_assistant import set_up_conscious_assistant
@@ -37,7 +39,8 @@ os.environ["AGENT_TOOL_PATH"] = os.pathsep.join(
     ["coded_tools", "neuro_san_studio.coded_tools", "neuro_san_studio.agent_network_designer.tools"]
 )
 app = Flask(__name__)
-app.config["SECRET_KEY"] = "secret!"
+app.config["SECRET_KEY"] = secrets.token_hex(32)
+CSRFProtect(app)
 socketio = SocketIO(app)
 thread_started = False  # pylint: disable=invalid-name
 
@@ -67,7 +70,7 @@ def conscious_thinking_process():
             #     Each block begins with  "thought:"  or  "say:"  and continues until
             #     the next block or the end of the string.
             pattern = re.compile(
-                r"(?m)^(thought|say):[ \t]*(.*?)(?=^\s*(?:thought|say):|\Z)",
+                r"(?m)^(thought|say):[ \t]*(.*?)(?=(?:^\s*(?:thought|say):|\Z))",
                 re.S,  # look-ahead  # dot = newline
             )
 
@@ -145,7 +148,7 @@ def cleanup():
     socketio.stop()
 
 
-@app.route("/shutdown")
+@app.route("/shutdown", methods=["POST"])
 def shutdown():
     """Shut down process."""
     cleanup()
