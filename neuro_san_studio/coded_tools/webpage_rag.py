@@ -342,11 +342,15 @@ class WebpageRag(CodedTool, BaseRag):
         # find() by tag name only ever matches Tag nodes (NavigableString results
         # need a `string=` search), so Tag | None is the accurate type here.
         description: Tag | None = soup.find("meta", attrs={"name": "description"})
-        description_content = description.get("content") if description is not None else None
+        description_content = None
+        if description is not None:
+            description_content = description.get("content")
         if isinstance(description_content, str) and description_content:
             metadata["description"] = description_content.strip()
         html_tag: Tag | None = soup.find("html")
-        language = html_tag.get("lang") if html_tag is not None else None
+        language = None
+        if html_tag is not None:
+            language = html_tag.get("lang")
         if isinstance(language, str) and language:
             metadata["language"] = language
 
