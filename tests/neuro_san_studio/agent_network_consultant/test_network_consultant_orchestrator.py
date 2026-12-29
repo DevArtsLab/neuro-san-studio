@@ -689,6 +689,7 @@ class TestNetworkConsultantOrchestrator(TestCase):
         self._assert_serialized_run_always_cleans_the_child_thinking_directory()
         self._assert_serialized_invalid_options_clean_the_child_thinking_directory()
         self._assert_payload_file_forwards_the_exact_content()
+        self._assert_payload_file_rejects_paths_outside_the_temp_root()
 
     def _assert_run_scopes_session_thinking_to_an_automatic_temporary_directory(self) -> None:
         """Give every session one run-owned thinking directory and remove it afterward."""
@@ -751,7 +752,7 @@ class TestNetworkConsultantOrchestrator(TestCase):
 
         run_serialized.assert_called_once_with(serialized_run)
 
-    def test_run_payload_file_rejects_paths_outside_the_temp_root(self) -> None:
+    def _assert_payload_file_rejects_paths_outside_the_temp_root(self) -> None:
         """Reject caller-controlled payload paths outside the process-boundary location."""
         with patch.object(NetworkConsultantOrchestrator, "run_serialized") as run_serialized:
             with self.assertRaisesRegex(ValueError, "must stay within"):
