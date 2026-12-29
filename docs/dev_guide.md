@@ -19,6 +19,24 @@ they also run in CI on pull requests to `main`
 These Makefile commands provide a convenient alternative to the manual steps described in the Installation section for
 macOS users. Windows users should follow the manual installation instructions instead.
 
+### Dependency Locks
+
+`uv.lock` is committed so dependency resolution is reproducible. After changing `pyproject.toml` or any dependency
+requirement, regenerate the runtime lock exports used by the Docker images:
+
+```bash
+uv lock
+uv export --locked --no-dev --extra langfuse \
+    --format requirements-txt --no-emit-project --no-annotate \
+    -o deploy/requirements.lock
+uv export --locked --no-dev --extra langfuse \
+    --format requirements-txt --no-emit-project --no-annotate --no-hashes \
+    -o deploy/requirements-install.txt
+```
+
+`deploy/requirements.lock` verifies artifact hashes while wheels are collected or built.
+`deploy/requirements-install.txt` is the fully pinned install input for those already verified wheels.
+
 ### Note on Markdown Linting
 
 We use [pymarkdown](https://pymarkdown.readthedocs.io/en/latest/) to run linting on .md files.

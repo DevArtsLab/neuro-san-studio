@@ -39,26 +39,21 @@ ENV APP_SOURCE="${APP_HOME}/myapp"
 ENV PIP3_VERSION="25.0.1"
 
 # Explicitly get the desired pip version
-RUN pip3 install --upgrade pip==${PIP3_VERSION} --no-cache-dir ; mkdir -p ${APP_SOURCE}
+RUN pip3 install --upgrade pip==${PIP3_VERSION} --only-binary=:all: --no-cache-dir ; mkdir -p ${APP_SOURCE}
 
-# Having a requirements.txt file for your coded_tool dependencies is optional
-COPY ./requirements.txt ${APP_SOURCE}/requirements.txt
-COPY ./neuro_san_studio/plugins/langfuse/requirements.txt ${APP_SOURCE}/neuro_san_studio/plugins/langfuse/requirements.txt
+# Install runtime and optional Langfuse dependencies from the hash-locked export.
+# pip wheel verifies every downloaded artifact hash before any local build scripts run;
+# the install step then consumes only the locally built or downloaded wheels.
+COPY ./deploy/requirements.lock ${APP_SOURCE}/requirements.lock
+COPY ./deploy/requirements-install.txt ${APP_SOURCE}/requirements-install.txt
 
-# Move the work dir to the app source to find the requirements.
 WORKDIR ${APP_SOURCE}
-RUN if [ -f ${APP_SOURCE}/requirements.txt ]; \
-    then \
-        pip install --prefix=/install --no-cache-dir -r ${APP_SOURCE}/requirements.txt ; \
-    fi
-
-# Install the optional Langfuse dependency so this deployment can use
-# neuro-san's built-in Langfuse tracing (see the LANGFUSE_* env vars below).
-# Remove this (and the COPY above) if your deployment does not use Langfuse.
-# To install other optional or plugin dependencies, follow the same pattern.
-# hadolint ignore=DL3059
-RUN pip install --prefix=/install --no-cache-dir \
-    -r ${APP_SOURCE}/neuro_san_studio/plugins/langfuse/requirements.txt
+RUN pip wheel --no-cache-dir --no-deps --require-hashes \
+        --wheel-dir /wheels \
+        -r ${APP_SOURCE}/requirements.lock \
+    && pip install --prefix=/install --no-cache-dir --only-binary=:all: \
+        --no-index --find-links=/wheels \
+        -r ${APP_SOURCE}/requirements-install.txt
 
 # Reset to the root directory
 WORKDIR /

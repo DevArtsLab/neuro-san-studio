@@ -24,7 +24,7 @@
 # Run it from the top-level directory of the neuro-san-studio repo.
 #
 # All Python dependencies -- including neuro-san and the in-house leaf-common --
-# come from requirements.txt (i.e. from PyPI), matching the venv you build from
+# come from deploy/requirements.lock (from PyPI), matching the venv you build from
 # (which already has neuro-san installed). No sibling source repositories are
 # needed, so the whole repo directory is used as the Docker build context, just
 # like ./deploy/build.sh.

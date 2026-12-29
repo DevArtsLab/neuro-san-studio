@@ -26,8 +26,8 @@
 #      compiled from source for the free-threaded ABI.
 #
 # All Python dependencies -- including neuro-san and the in-house leaf-common --
-# are installed from requirements.txt (i.e. from PyPI), exactly like
-# ./Dockerfile. No sibling source repositories are needed.
+# are installed from the hash-locked deploy/requirements.lock export (from PyPI),
+# exactly like ./Dockerfile. No sibling source repositories are needed.
 #
 # WHY NOT `FROM python:3.14t-slim`?
 #   The Docker official `python` images do NOT publish a free-threaded variant
@@ -159,14 +159,13 @@ RUN uv python install "${PYTHON_VERSION}" \
 ENV PATH="${VENV_DIR}/bin:${PATH}"
 
 # ---------------------------------------------------------------------------
-# neuro-san-studio runtime dependencies, installed straight from
-# requirements.txt (neuro-san and leaf-common come from PyPI like everything
-# else). The optional Langfuse plugin requirements are installed too so this
-# deployment can use neuro-san's built-in Langfuse tracing (see the LANGFUSE_*
-# env vars below); drop that second -r if your deployment does not use Langfuse.
+# neuro-san-studio runtime dependencies, installed from the hash-locked
+# deploy/requirements.lock export. That export includes the optional Langfuse
+# plugin dependencies so this deployment can use neuro-san's built-in Langfuse
+# tracing (see the LANGFUSE_* env vars below).
 # ---------------------------------------------------------------------------
-COPY requirements.txt /build/requirements.txt
-COPY neuro_san_studio/plugins/langfuse/requirements.txt /build/langfuse-requirements.txt
+COPY deploy/requirements.lock /build/requirements.lock
+COPY deploy/requirements-install.txt /build/requirements-install.txt
 
 # meteorjson (pulled in transitively via langsmith / langgraph-sdk) publishes no
 # cp314t wheels and REFUSES TO COMPILE under a free-threaded interpreter unless this
@@ -178,9 +177,11 @@ COPY neuro_san_studio/plugins/langfuse/requirements.txt /build/langfuse-requirem
 # make CPython re-enable the GIL.
 ENV METEORJSON_BUILD_FREETHREADED=1
 
-RUN uv pip install \
-        -r /build/requirements.txt \
-        -r /build/langfuse-requirements.txt \
+RUN pip wheel --no-cache-dir --no-deps --require-hashes \
+        --wheel-dir /wheels \
+        -r /build/requirements.lock \
+    && pip install --no-cache-dir --only-binary=:all: --no-index --find-links=/wheels \
+        -r /build/requirements-install.txt \
     && python -c "import leaf_common, neuro_san; print('neuro-san / leaf imports OK')"
 
 # ===========================================================================
