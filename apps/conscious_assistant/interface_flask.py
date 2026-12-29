@@ -70,7 +70,7 @@ def conscious_thinking_process():
             #     Each block begins with  "thought:"  or  "say:"  and continues until
             #     the next block or the end of the string.
             pattern = re.compile(
-                r"(?m)^(thought|say):[ \t]*(.*?)(?=(?:^\s*(?:thought|say):|\Z))",
+                r"(?m)^(thought|say):[ \t]*(.*?)(?=(?:(?:^\s*(?:thought|say):)|(?:\Z)))",
                 re.S,  # look-ahead  # dot = newline
             )
 
